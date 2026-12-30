@@ -1,0 +1,5 @@
+onnxruntime-web 1.31.1 — Copyright (c) Microsoft Corporation, MIT License
+https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+
+U2-Net (u2netp) — Xuebin Qin et al., Apache License 2.0, unmodified weights
+https://github.com/xuebinqin/U-2-Net (ONNX file from https://github.com/danielgatis/rembg)

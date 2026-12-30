@@ -89,7 +89,7 @@ function plain(C,w,h,pt,L0){const N=w*h,ring=[],bx=w*.05|0,by=h*.035|0,f=i=>{con
   const ar=A[own]/N;return ar>(pt?.006:.03)&&ar<.72&&ed<(w+h)*.12?M:null}
 
 // 1) 주인공 찾기 + 외곽선
-function lines(id,w,h,loop,pt,exact){
+function lines(id,w,h,loop,pt,exact,aim){
   const N=w*h,d=id.data,C=[new Float32Array(N),new Float32Array(N),new Float32Array(N)],f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116,g=v=>(v/=255)<=.04045?v/12.92:((v+.055)/1.055)**2.4;
   for(let i=0;i<N;i++){const r=g(d[4*i]),G=g(d[4*i+1]),b=g(d[4*i+2]),X=f((.4124*r+.3576*G+.1805*b)/.9505),Y=f(.2126*r+.7152*G+.0722*b),Z=f((.0193*r+.1192*G+.9505*b)/1.089);C[0][i]=116*Y-16;C[1][i]=500*(X-Y)*1.3;C[2][i]=200*(Y-Z)*1.3}
   const L0=C[0].slice();let bright=0;for(let i=0;i<N;i++)bright+=C[0][i]/N;
@@ -105,12 +105,12 @@ function lines(id,w,h,loop,pt,exact){
   let P=blurF(S,w,h,3);{const s=[...P].filter((_,i)=>i%7==0).sort((a,b)=>a-b),hi=s[s.length*.97|0]||1;for(let i=0;i<N;i++)P[i]=Math.min(1,P[i]/hi);
     let H=new Float64Array(64);for(const v of P)H[Math.min(63,v*64|0)]++;let tot=0,sB=0,wB=0,best=0,th=.4;H.forEach((c,i)=>tot+=c*i);for(let i=0;i<63;i++){wB+=H[i];sB+=i*H[i];if(!wB||wB==N)continue;const m=sB/wB-(tot-sB)/(N-wB),v=wB*(N-wB)*m*m;if(v>best){best=v;th=(i+1)/64}}
     for(let i=0;i<N;i++)P[i]=1/(1+Math.exp(-(P[i]-th)*9))}
-  const whole=!exact&&!loop?plain(C,w,h,pt,L0):null;lines.plain=!!whole;if(whole){P=Float32Array.from(whole);lines.sky=null}else if(!exact)P=segment(C,P,w,h,loop,pt);
+  const whole=!exact&&!loop&&!aim?plain(C,w,h,pt,L0):null;lines.plain=!!whole;if(whole){P=Float32Array.from(whole);lines.sky=null}else if(aim){P=Float32Array.from(aim);lines.sky=null}else if(!exact)P=segment(C,P,w,h,loop,pt);
   if(!exact&&lines.sky){for(let i=0;i<N;i++)if(lines.sky[(i/w>>1)*(w>>1)+Math.min((w>>1)-1,i%w>>1)])P[i]=0}
   let M=new Uint8Array(N);if(exact)for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=(x+.5)/w,v=(y+.5)/h;let k=0;for(let i=0,j=loop.length-1;i<loop.length;j=i++){const a=loop[i],b=loop[j];if((a[1]>v)!=(b[1]>v)&&u<(b[0]-a[0])*(v-a[1])/(b[1]-a[1])+a[0])k^=1}P[y*w+x]=k}
   for(let i=0;i<N;i++)M[i]=P[i]>.5?1:0;if(!exact){M=morph(morph(M,w,h,2,0),w,h,2,1);M=morph(morph(M,w,h,4,1),w,h,4,0);if(lines.sky){for(let i=0;i<N;i++)if(P[i]==0)M[i]=0;M=morph(morph(M,w,h,2,0),w,h,2,1)}}
-  if(!exact){const[l,A]=comps(M,w,h),mx=Math.max(...A);let own=0;if(pt){let bd=1e9;for(let i=0;i<N;i++)if(M[i]&&A[l[i]]>N*.004){const e=((i%w)/w-pt[0])**2+((i/w|0)/h-pt[1])**2;if(e<bd){bd=e;own=l[i]}}}for(let i=0;i<N;i++)if(M[i]&&(own?l[i]!=own:A[l[i]]<mx*.18))M[i]=0;const inv=M.map(v=>1-v),[l2,A2]=comps(inv,w,h);for(let i=0;i<N;i++)if(!M[i]&&A2[l2[i]]<N*.006)M[i]=1}
-  let area=0;for(const v of M)area+=v/N;const ok=exact?area>.002:area>(loop||pt?.004:.03)&&area<.72;
+  if(!exact){const[l,A]=comps(M,w,h),mx=Math.max(...A);let own=0;if(pt){let bd=1e9;for(let i=0;i<N;i++)if(M[i]&&A[l[i]]>N*.004){const e=((i%w)/w-pt[0])**2+((i/w|0)/h-pt[1])**2;if(e<bd){bd=e;own=l[i]}}}for(let i=0;i<N;i++)if(M[i]&&(own?l[i]!=own:A[l[i]]<mx*(aim?.04:.18)))M[i]=0;const inv=M.map(v=>1-v),[l2,A2]=comps(inv,w,h);for(let i=0;i<N;i++)if(!M[i]&&A2[l2[i]]<N*.006)M[i]=1}
+  let area=0;for(const v of M)area+=v/N;const ok=exact||aim?area>.002:area>(loop||pt?.004:.03)&&area<.72;
   // 경계의 세기와 방향
   const E=new Float32Array(N),GX=new Float32Array(N),GY=new Float32Array(N);for(const I of C)for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x,a=I[p-w+1]+2*I[p+1]+I[p+w+1]-I[p-w-1]-2*I[p-1]-I[p+w-1],b=I[p+w-1]+2*I[p+w]+I[p+w+1]-I[p-w-1]-2*I[p-w]-I[p-w+1],m=Math.hypot(a,b);if(m>E[p]){E[p]=m;GX[p]=a;GY[p]=b}}
   const near=morph(M,w,h,5,1),deep=morph(M,w,h,3,0),K=new Float32Array(N);
@@ -133,9 +133,9 @@ function smooth(p,r,step){const n=p.length,q=p.map((_,i)=>{let x=0,y=0,k=0;const
 
 // 2) 외곽선 -> 음표
 // loop: 손가락으로 두른 점들, pt: 톡 누른 자리(둘 다 0~1)
-function makeScore(cv,loop,pt,exact){
+function makeScore(cv,loop,pt,exact,aim){
   const w=288,h=400,k=PW/w,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(cv,0,0,w,h);
-  const R=lines(x.getImageData(0,0,w,h),w,h,loop,pt,exact),occ=new Uint8Array(w*h),pick=[];let tot=0;
+  const R=lines(x.getImageData(0,0,w,h),w,h,loop,pt,exact,aim),occ=new Uint8Array(w*h),pick=[];let tot=0;
   R.L.forEach(l=>{l.n=len(l.p);l.s=l.out?1e6+l.n:l.n*Math.min(60,l.e)});R.L.sort((a,b)=>b.s-a.s);
   for(const l of R.L){const seg=[];let cur=[];for(const q of l.p){if(occ[q[1]*w+q[0]]){if(cur.length)seg.push(cur);cur=[]}else cur.push(q)}if(cur.length)seg.push(cur);
     for(const s of seg){const n=len(s);if(n<(l.out?14:16)||!l.out&&tot>900||pick.length>70)continue;if(!l.out)tot+=n;pick.push({p:s,out:l.out})}
@@ -206,23 +206,51 @@ function take(el,x,y,w,h,mir){const f=(W,H)=>{const c=document.createElement('ca
 // 두른 주인공이 작으면 그 부분을 크게 당긴다
 function zoom(c,p){const X=p.map(q=>q[0]),Y=p.map(q=>q[1]),a=Math.min(...X),b=Math.max(...X),d=Math.min(...Y),e=Math.max(...Y),k=Math.max(.38,Math.min(1,Math.max(b-a,e-d)*1.35));if(k>.9)return[c,p];const x=Math.max(0,Math.min(1-k,(a+b)/2-k/2)),y=Math.max(0,Math.min(1-k,(d+e)/2-k/2)),[o,q]=layer();q.imageSmoothingQuality='high';q.drawImage(c,x*PW,y*PH,k*PW,k*PH,0,0,PW,PH);return[o,p.map(v=>[(v[0]-x)/k,(v[1]-y)/k])]}
 // 톡 누른 것이 작으면, 찾은 자리를 크게 당겨 한 번 더 또렷하게 딴다
-function find(ph,loop,pt,exact){const S=makeScore(ph,loop,pt,exact);if(!pt||loop||!S.ok)return[S,ph];let a=1,b=0,c=1,d=0;for(let i=0;i<S.mask.length;i++)if(S.mask[i]){const x=i%S.mw/S.mw,y=(i/S.mw|0)/S.mh;a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
+function find0(ph,loop,pt,exact){const S=makeScore(ph,loop,pt,exact);if(!pt||loop||!S.ok)return[S,ph];let a=1,b=0,c=1,d=0;for(let i=0;i<S.mask.length;i++)if(S.mask[i]){const x=i%S.mw/S.mw,y=(i/S.mw|0)/S.mh;a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,y);d=Math.max(d,y)}
   const[z,q]=zoom(ph,[[a,c],[b,d],pt]);if(z==ph)return[S,ph];const[[l,t],[e,f],o]=q,T=makeScore(z,null,[...o,((l+e)/2+o[0]*3)/4,((t+f)/2+o[1]*3)/4,Math.max(.03,((e-l)*.36)**2),Math.max(.024,((f-t)*.32)**2)]);return T.ok&&T.notes.length>=8?[T,z]:[S,ph]}
+// 물건 찾기: 모델이 찾은 곳을 먼저 쓰고, 모델이 없거나 자신 없으면 원래 방식(색과 밝기)으로 한다
+let NK=null,nkOn=false,nkBad=false,nkId=0;const nkW=new Map();
+// 오래된 아이폰(16.3 이하)은 이 모델을 못 돌린다
+const SIMD=!!self.WebAssembly&&WebAssembly.validate(Uint8Array.of(0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,8,1,6,0,65,0,253,15,11));
+function nkLoad(){if(NK||nkBad||!SIMD)return;try{NK=new Worker('nk.js',{type:'module'});NK.onmessage=e=>{const m=e.data;if(m.ready)nkOn=true;else if(m.fail)nkOff();else{const f=nkW.get(m.id);nkW.delete(m.id);if(f)f(m.d||null)}};NK.onerror=nkOff}catch(e){nkOff()}}
+function nkOff(){nkBad=true;nkOn=false;for(const f of nkW.values())f(null);nkW.clear();if(NK)NK.terminate();NK=null;setTimeout(()=>{nkBad=false},30000)}
+// 그림 -> 288x400 칸마다 물건일 가능성(0~1). 못 하면 null. 너무 오래 걸리면 포기하고, 처음 받는 중이면 더 기다린다
+async function aimOf(c){try{return await aim1(c)}catch(e){return null}}
+async function aim1(c){nkLoad();if(!NK)return null;if(!nkOn)$('msg').textContent='물건 찾는 기능을 받는 중 (처음 한 번)';
+  const k=document.createElement('canvas');k.width=k.height=320;const q=k.getContext('2d',{willReadFrequently:true});q.imageSmoothingQuality='high';q.drawImage(c,0,0,320,320);const px=q.getImageData(0,0,320,320).data,id=++nkId;
+  const d=await new Promise(r=>{const t=setTimeout(()=>{if(nkW.has(id))nkOff()},nkOn?25000:60000);nkW.set(id,v=>{clearTimeout(t);r(v)});NK.postMessage({id,px},[px.buffer])});nkW.delete(id);if(!d)return null;
+  const w=288,h=400,o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=cl((x+.5)/w*320-.5,0,319),v=cl((y+.5)/h*320-.5,0,319),a=u|0,b=v|0,e=Math.min(319,a+1),f=Math.min(319,b+1),p=u-a,s=v-b;o[y*w+x]=(d[b*320+a]*(1-p)+d[b*320+e]*p)*(1-s)+(d[f*320+a]*(1-p)+d[f*320+e]*p)*s}return o}
+// 찾은 덩어리 가운데 쓸 것만 남긴다. at: 누른 자리, loop: 두른 선. 쓸 만하지 않으면 null
+function keepAim(a,at,loop){const w=288,h=400,N=w*h,m=new Uint8Array(N);let L=0;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const p=y*w+x;let k=true;if(loop){const u=(x+.5)/w,v=(y+.5)/h;k=false;for(let i=0,j=loop.length-1;i<loop.length;j=i++){const A=loop[i],B=loop[j];if((A[1]>v)!=(B[1]>v)&&u<(B[0]-A[0])*(v-A[1])/(B[1]-A[1])+A[0])k=!k}if(k)L++}m[p]=k&&a[p]>.5?1:0}
+  const[l,A]=comps(m,w,h);if(A.length<2)return null;let own=0;
+  if(at){let bd=(w*.045)**2;for(let i=0;i<N;i++)if(m[i]&&A[l[i]]>N*.0015){const e=(i%w-at[0]*w)**2+((i/w|0)-at[1]*h)**2;if(e<bd){bd=e;own=l[i]}}if(!own)return null}
+  const mx=Math.max(...A.slice(1));let n=0,s=0,b=[1,1,0,0];const o=new Float32Array(N);for(let i=0;i<N;i++)if(m[i]&&(own?l[i]==own:A[l[i]]>=mx*.05)){o[i]=a[i];n++;s+=a[i];const x=i%w/w,y=(i/w|0)/h;b=[Math.min(b[0],x),Math.min(b[1],y),Math.max(b[2],x),Math.max(b[3],y)]}
+  const ar=n/N,cx=(b[0]+b[2])/2;if(s/n<.75||ar>.92||(loop?n<L*.2:at?ar<.002:ar<.02||cx<.12||cx>.88))return null;return{o,b,ar}}
+async function find(ph,loop,pt,exact,my){find.tip='';
+  if(!exact){const a=await aimOf(ph);if(my!=run)return[null,ph];$('msg').textContent='외곽선을 따는 중';
+    let k=a&&keepAim(a,loop?null:pt,loop),c=ph,at=loop?null:pt;
+    // 누른 것이 전체 사진에서 안 잡히면 그 둘레만 크게 당겨 다시 찾는다
+    if(!k&&a&&at){const[z,q]=zoom(ph,[[at[0]-.18,at[1]-.18],[at[0]+.18,at[1]+.18],at]);const e=await aimOf(z);if(my!=run)return[null,ph];k=e&&keepAim(e,q[2]);if(k){c=z;at=q[2]}}
+    // 작은 것은 크게 당겨 한 번 더 또렷하게
+    if(k&&at&&Math.max(k.b[2]-k.b[0],k.b[3]-k.b[1])<.6){const[z,q]=zoom(c,[[k.b[0],k.b[1]],[k.b[2],k.b[3]],at]);if(z!=c){const e=await aimOf(z);if(my!=run)return[null,ph];const n=e&&keepAim(e,q[2]);if(n&&n.ar>k.ar){k=n;c=z}}}
+    if(k){const S=makeScore(c,null,null,0,k.o);if(S.ok&&S.notes.length>=8){find.by='모델';return[S,c]}}}
+  find.by='색';const r=find0(ph,loop,pt,exact);if(!exact&&!loop&&!pt&&!lines.plain)find.tip='다시 고르기에서 원하는 것을 톡 눌러 보세요';return r}
 async function wake(){boot();await Promise.race([AC.resume(),wait(1500)]);const a=AC.currentTime;for(let i=0;i<15;i++){await wait(40);if(AC.currentTime>a)return}try{AC.close()}catch(e){}AC=null;throw'소리'}
 function clearScore(){for(const c of new Set([orig,photo,D&&D.ph,D&&D.bg,D&&D.li,D&&D.no]))if(c)c.width=c.height=0;orig=photo=S=D=null}
 async function work(loop,pt,exact){hush();const my=run;S=null;cw=ch=1;reset();mode('busy','외곽선을 따는 중');let ph=photo;if(loop)[ph,loop]=zoom(photo,loop);g.globalAlpha=1;g.drawImage(ph,0,0);await wait(60);if(my!=run)return;
-  try{[S,ph]=find(ph,loop,pt,exact)}catch(e){S=null}
+  {let r=[null,ph];try{r=await find(ph,loop,pt,exact,my)}catch(e){}if(my!=run)return;[S,ph]=r}
   if(!S||S.notes.length<8){mode('done','외곽선을 찾지 못했어요. 다시 고르기를 눌러 주세요');S=null;return}
   D=drawScore(ph,S);D.ph=ph;const ms=[...new Set(S.notes.map(n=>midi(n.d)))];for(const n of S.bass)tone(midi(n.d),1);
   // 사진 -> 외곽선 -> 음표 (소리 준비도 이때 나눠서 한다)
   const t0=performance.now(),T=2600;let i=0;for(;;){if(my!=run)return;const p=Math.min(1,(performance.now()-t0)/T),a=Math.min(1,p/.3),b=Math.min(1,Math.max(0,(p-.12)/.48)),c=Math.min(1,Math.max(0,(p-.5)/.5));g.drawImage(ph,0,0);g.globalAlpha=a;g.drawImage(D.bg,0,0);g.globalAlpha=1;if(b)g.drawImage(D.li,0,0,PW*b,PH,0,0,PW*b,PH);if(c)g.drawImage(D.no,0,0,PW*c,PH,0,0,PW*c,PH);if(i<ms.length)tone(ms[i++]);if(p>=1)break;await new Promise(requestAnimationFrame)}
   while(i<ms.length)tone(ms[i++]);play()}
 function sweep(g,t){const x=X0+t/STEP*CW;for(const n of S.notes){const d=t-n.c*STEP;if(d>=0&&d<.6){g.globalAlpha=1-d/.6;g.fillStyle=RED;noteHead(g,n.x,n.y);if(d<.18){g.globalAlpha=.25*(1-d/.18);g.beginPath();g.arc(n.x,n.y,22,0,7);g.fill()}}}g.globalAlpha=1;if(t>=0&&t<DUR+.1){g.fillStyle=RED;g.fillRect(Math.min(x,PW-26)-1.5,0,3,PH)}}
-async function play(){if(!S)return;hush();const my=run;mode('play',`음표 ${S.notes.length}개`);try{await wake()}catch(e){if(my==run)mode('done','소리가 멈췄어요. 다시 듣기를 눌러 주세요');return}if(my!=run)return;const t0=AC.currentTime+.15;src=schedule(S,t0);const lat=AC.outputLatency||AC.baseLatency||0;
+async function play(){if(!S)return;hush();const my=run;mode('play',find.tip||`음표 ${S.notes.length}개`);try{await wake()}catch(e){if(my==run)mode('done','소리가 멈췄어요. 다시 듣기를 눌러 주세요');return}if(my!=run)return;const t0=AC.currentTime+.15;src=schedule(S,t0);const lat=AC.outputLatency||AC.baseLatency||0;
   (function f(){if(my!=run)return;const t=AC.currentTime-t0-lat,x=X0+t/STEP*CW;g.globalAlpha=1;g.drawImage(D.bg,0,0);g.drawImage(D.li,0,0);g.drawImage(D.no,0,0);
-    sweep(g,t);g.globalAlpha=1;if(t<DUR+.1){requestAnimationFrame(f)}else mode('done',`음표 ${S.notes.length}개`)})()}
+    sweep(g,t);g.globalAlpha=1;if(t<DUR+.1){requestAnimationFrame(f)}else mode('done',find.tip||`음표 ${S.notes.length}개`)})()}
 $('shot').onclick=()=>{const v=$('v'),w=v.videoWidth,h=v.videoHeight,k=stream&&stream.getVideoTracks()[0];if(!w||!k||k.readyState!='live'||v.readyState<2)return;boot();AC.resume();const s=Math.max(PW/w,PH/h)*V.z,a=PW/s,b=PH/s;take(v,(w-a)/2,(h-b)/2,a,b,face=='user');camOff();work(null,pt)};
-$('flip').onclick=()=>{face=face=='user'?'environment':'user';cam()};$('on').onclick=()=>{boot();AC.resume();cam()};$('pick').onclick=()=>{boot();AC.resume();$('f').click()};
+$('flip').onclick=()=>{face=face=='user'?'environment':'user';cam()};$('on').onclick=()=>{nkLoad();boot();AC.resume();cam()};$('pick').onclick=()=>{nkLoad();boot();AC.resume();$('f').click()};
 $('f').onchange=async()=>{const f=$('f').files[0];$('f').value='';if(!f)return;try{let b=await createImageBitmap(f);hush();camOff();drop();clearScore();const big=Math.max(b.width,b.height)/4096;if(big>1){const c=document.createElement('canvas');c.width=b.width/big;c.height=b.height/big;const q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(b,0,0,c.width,c.height);b.close();b=c}pic=b;const s=Math.max(PW/b.width,PH/b.height);cw=b.width*s/PW;ch=b.height*s/PH;reset();mode('fit',matchMedia('(pointer:coarse)').matches?'두 손가락으로 확대하고 움직여 맞춰 주세요':'휠로 확대하고 끌어서 맞춰 주세요')}catch(e){$('msg').textContent='이 사진은 열 수 없어요'}};
 $('make').onclick=()=>{if(!pic)return;boot();AC.resume();take(pic,...crop());drop();work()};
 $('again').onclick=()=>{boot();AC.resume();play()};$('new').onclick=()=>cam();$('loop').onclick=()=>{hush();path=[];reset();mode('draw','톡 누르거나 빙 둘러 주세요');g.globalAlpha=1;g.drawImage(photo,0,0)};
