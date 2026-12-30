@@ -17,13 +17,15 @@ button:active{opacity:.5}button:disabled{opacity:.3}#shot{width:76px;height:76px
 #sheet p{margin:0 0 8px;text-align:center;font-size:15px;color:#cfcac2}#sheet button{min-height:60px;font-size:18px}#sheet #no{color:#cfcac2;font-weight:400}
 #home{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0 9%;background:rgba(239,235,224,.86);color:#1d1a18;text-align:center;word-break:keep-all}
 #home b{font-size:clamp(26px,8vw,36px)}#home p{margin:0;font-size:clamp(15px,4.4vw,18px);line-height:1.55}#home small{font-size:14px;line-height:1.5;color:#5d554c}
+#msg{height:auto;min-height:24px;white-space:pre-line;line-height:1.4}
+#home #tipp{font-size:clamp(14px,3.9vw,16px);background:rgba(29,26,24,.07);border-radius:14px;padding:12px 10px}
 #on{background:#fff;color:#000;border-radius:26px;padding:0 26px}
 #out{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;z-index:3}
 #see{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}#see img,#see video{max-width:100%;max-height:100%;border-radius:18px;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
 #how{margin:0;font-size:15px;color:#cfcac2;text-align:center}#out div:last-child{display:flex;gap:18px}#go{background:#fff;color:#000;border-radius:26px;padding:0 34px}
 [hidden]{display:none!important}
 </style>
-<div id="app"><div id="box"><video id="v" playsinline muted autoplay></video><canvas id="c" width="1080" height="1500" hidden></canvas><div id="tap" hidden></div><div id="home"><b>사진 악보</b><p>사진 속 물건의 외곽선을<br>악보로 바꿔 연주합니다</p><small id="note">사진은 이 기기 밖으로 나가지 않습니다</small></div><button id="zm" aria-label="원래 크기로" hidden></button></div><div id="msg"></div>
+<div id="app"><div id="box"><video id="v" playsinline muted autoplay></video><canvas id="c" width="1080" height="1500" hidden></canvas><div id="tap" hidden></div><div id="home"><b>사진 악보</b><p>사진 속 물건의 외곽선을<br>악보로 바꿔 연주합니다</p><p id="tipp">물건이 한두 개인 단순한 사진이 잘 됩니다<br>물건이 많거나 배경이 복잡하면<br>잘 알아보지 못할 수 있어요</p><small id="note">사진은 이 기기 밖으로 나가지 않습니다</small></div><button id="zm" aria-label="원래 크기로" hidden></button></div><div id="msg"></div>
 <div id="bar"><button id="on">카메라 켜기</button><button id="pick">사진 고르기</button><button id="shot" aria-label="찍기"><i></i></button><button id="flip">앞뒤 바꾸기</button><button id="way"></button><button id="undo">한 점 취소</button><button id="ok">완성</button><button id="make">악보로 만들기</button><button id="again">다시 듣기</button><button id="loop">다시 고르기</button><button id="new">새로 찍기</button><button id="save">저장</button></div>
 <input id="f" type="file" accept="image/*" hidden></div>
 <div id="sheet" hidden><div><p>무엇을 저장할까요?</p><button id="s1">원본 사진</button><button id="s2">악보 사진</button><button id="s3">연주 영상</button><button id="no">취소</button></div></div>
@@ -199,7 +201,7 @@ const crop=()=>[-V.x/(cw*V.z)*pic.width,-V.y/(ch*V.z)*pic.height,pic.width/(cw*V
 function hush(){run++;for(const s of src)try{s.stop()}catch(e){}src=[]}
 function camOff(){if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}$('shot').disabled=true;$('v').srcObject=null}
 function drop(){if(pic){pic.close?pic.close():pic.width=0;pic=null}cw=ch=1;reset()}
-async function cam(){hush();camOff();drop();clearScore();pt=null;mode('cam','악보로 만들 것을 톡 누르고 찍어 주세요');const my=run;try{const q=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1920},height:{ideal:1440}}});if(my!=run||st!='cam'||document.hidden){q.getTracks().forEach(t=>t.stop());return}stream=q;$('v').srcObject=stream;await $('v').play();if(my==run&&st=='cam')$('shot').disabled=false}catch(e){if(my==run)home(e&&e.name=='NotAllowedError'?'카메라가 막혀 있어요. 사진 고르기를 눌러 주세요':'카메라를 열 수 없어요. 사진 고르기를 눌러 주세요')}}
+async function cam(){hush();camOff();drop();clearScore();pt=null;mode('cam','악보로 만들 것을 톡 누르고 찍어 주세요\n물건이 적고 배경이 단순할수록 잘 됩니다');const my=run;try{const q=await navigator.mediaDevices.getUserMedia({video:{facingMode:face,width:{ideal:1920},height:{ideal:1440}}});if(my!=run||st!='cam'||document.hidden){q.getTracks().forEach(t=>t.stop());return}stream=q;$('v').srcObject=stream;await $('v').play();if(my==run&&st=='cam')$('shot').disabled=false}catch(e){if(my==run)home(e&&e.name=='NotAllowedError'?'카메라가 막혀 있어요. 사진 고르기를 눌러 주세요':'카메라를 열 수 없어요. 사진 고르기를 눌러 주세요')}}
 function home(t){hush();camOff();drop();S=null;const[c]=layer(),d=drawScore(c,{ok:false,strokes:[],notes:[],bass:[],ink:[]});mode('home',t);g.globalAlpha=1;g.drawImage(d.bg,0,0)}
 // 화면에 보이는 만큼만 잘라, 악보용(1080x1500)과 저장용(가진 화질 그대로)을 만든다
 function take(el,x,y,w,h,mir){const f=(W,H)=>{const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');q.imageSmoothingQuality='high';if(mir){q.translate(W,0);q.scale(-1,1)}q.drawImage(el,x,y,w,h,0,0,W,H);return c};const W=Math.round(cl(w,PW,2400));orig=f(W,Math.round(W*PH/PW));photo=f(PW,PH)}
@@ -216,7 +218,7 @@ function nkLoad(){if(NK||nkBad||!SIMD)return;try{NK=new Worker('nk.js',{type:'mo
 function nkOff(){nkBad=true;nkOn=false;for(const f of nkW.values())f(null);nkW.clear();if(NK)NK.terminate();NK=null;setTimeout(()=>{nkBad=false},30000)}
 // 그림 -> 288x400 칸마다 물건일 가능성(0~1). 못 하면 null. 너무 오래 걸리면 포기하고, 처음 받는 중이면 더 기다린다
 async function aimOf(c){try{return await aim1(c)}catch(e){return null}}
-async function aim1(c){nkLoad();if(!NK)return null;if(!nkOn)$('msg').textContent='물건 찾는 기능을 받는 중 (처음 한 번)';
+async function aim1(c){nkLoad();if(!NK)return null;
   const k=document.createElement('canvas');k.width=k.height=320;const q=k.getContext('2d',{willReadFrequently:true});q.imageSmoothingQuality='high';q.drawImage(c,0,0,320,320);const px=q.getImageData(0,0,320,320).data,id=++nkId;
   const d=await new Promise(r=>{const t=setTimeout(()=>{if(nkW.has(id))nkOff()},nkOn?25000:60000);nkW.set(id,v=>{clearTimeout(t);r(v)});NK.postMessage({id,px},[px.buffer])});nkW.delete(id);if(!d)return null;
   const w=288,h=400,o=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=cl((x+.5)/w*320-.5,0,319),v=cl((y+.5)/h*320-.5,0,319),a=u|0,b=v|0,e=Math.min(319,a+1),f=Math.min(319,b+1),p=u-a,s=v-b;o[y*w+x]=(d[b*320+a]*(1-p)+d[b*320+e]*p)*(1-s)+(d[f*320+a]*(1-p)+d[f*320+e]*p)*s}return o}
@@ -251,7 +253,7 @@ async function play(){if(!S)return;hush();const my=run;mode('play',find.tip||`�
     sweep(g,t);g.globalAlpha=1;if(t<DUR+.1){requestAnimationFrame(f)}else mode('done',find.tip||`음표 ${S.notes.length}개`)})()}
 $('shot').onclick=()=>{const v=$('v'),w=v.videoWidth,h=v.videoHeight,k=stream&&stream.getVideoTracks()[0];if(!w||!k||k.readyState!='live'||v.readyState<2)return;boot();AC.resume();const s=Math.max(PW/w,PH/h)*V.z,a=PW/s,b=PH/s;take(v,(w-a)/2,(h-b)/2,a,b,face=='user');camOff();work(null,pt)};
 $('flip').onclick=()=>{face=face=='user'?'environment':'user';cam()};$('on').onclick=()=>{nkLoad();boot();AC.resume();cam()};$('pick').onclick=()=>{nkLoad();boot();AC.resume();$('f').click()};
-$('f').onchange=async()=>{const f=$('f').files[0];$('f').value='';if(!f)return;try{let b=await createImageBitmap(f);hush();camOff();drop();clearScore();const big=Math.max(b.width,b.height)/4096;if(big>1){const c=document.createElement('canvas');c.width=b.width/big;c.height=b.height/big;const q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(b,0,0,c.width,c.height);b.close();b=c}pic=b;const s=Math.max(PW/b.width,PH/b.height);cw=b.width*s/PW;ch=b.height*s/PH;reset();mode('fit',matchMedia('(pointer:coarse)').matches?'두 손가락으로 확대하고 움직여 맞춰 주세요':'휠로 확대하고 끌어서 맞춰 주세요')}catch(e){$('msg').textContent='이 사진은 열 수 없어요'}};
+$('f').onchange=async()=>{const f=$('f').files[0];$('f').value='';if(!f)return;try{let b=await createImageBitmap(f);hush();camOff();drop();clearScore();const big=Math.max(b.width,b.height)/4096;if(big>1){const c=document.createElement('canvas');c.width=b.width/big;c.height=b.height/big;const q=c.getContext('2d');q.imageSmoothingQuality='high';q.drawImage(b,0,0,c.width,c.height);b.close();b=c}pic=b;const s=Math.max(PW/b.width,PH/b.height);cw=b.width*s/PW;ch=b.height*s/PH;reset();mode('fit',matchMedia('(pointer:coarse)').matches?'두 손가락으로 확대하고 움직여 맞춰 주세요\n물건이 적고 배경이 단순할수록 잘 됩니다':'휠로 확대하고 끌어서 맞춰 주세요\n물건이 적고 배경이 단순할수록 잘 됩니다')}catch(e){$('msg').textContent='이 사진은 열 수 없어요'}};
 $('make').onclick=()=>{if(!pic)return;boot();AC.resume();take(pic,...crop());drop();work()};
 $('again').onclick=()=>{boot();AC.resume();play()};$('new').onclick=()=>cam();$('loop').onclick=()=>{hush();path=[];reset();mode('draw','톡 누르거나 빙 둘러 주세요');g.globalAlpha=1;g.drawImage(photo,0,0)};
 // 모서리 찍기: 찍은 점을 곧은 선으로 이어 그대로 외곽선으로 쓴다
